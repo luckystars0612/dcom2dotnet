@@ -97,8 +97,43 @@ pip3 install smbprotocol
 - RPC port 135 accessible
 - SMB port 445 accessible (for file operations)
 ***For testing, rpc is required to open***
+- Disable network firewall
 ```bash
 Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False 
+```
+- Allow DCOM ports
+```bash
+# Allow RPC Endpoint Mapper
+New-NetFirewallRule -DisplayName "DCOM-RPC-Endpoint" -Direction Inbound -Protocol TCP -LocalPort 135 -Action Allow
+
+# Allow Dynamic RPC Ports (DCOM)
+New-NetFirewallRule -DisplayName "DCOM-RPC-Dynamic" -Direction Inbound -Protocol TCP -LocalPort 49152-65535 -Action Allow
+
+# Or allow all RPC traffic
+New-NetFirewallRule -DisplayName "DCOM-All" -Direction Inbound -Program "%SystemRoot%\System32\dllhost.exe" -Action Allow
+New-NetFirewallRule -DisplayName "DCOM-MMC" -Direction Inbound -Program "%SystemRoot%\System32\mmc.exe" -Action Allow
+```
+- Enable predefined DCOM rules
+```bash
+# Enable COM+ Network Access
+Enable-NetFirewallRule -DisplayGroup "COM+ Network Access"
+
+# Enable DCOM rules
+Enable-NetFirewallRule -DisplayGroup "Remote Event Log Management"
+Enable-NetFirewallRule -DisplayGroup "Windows Management Instrumentation (WMI)"
+
+# Enable all Remote Administration
+Enable-NetFirewallRule -DisplayGroup "Remote Administration"
+Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+```
+- Use CMD (if PowerShell not available)
+```bash
+:: Disable firewall
+netsh advfirewall set allprofiles state off
+
+:: Or add rules
+netsh advfirewall firewall add rule name="DCOM-RPC" dir=in action=allow protocol=TCP localport=135
+netsh advfirewall firewall add rule name="DCOM-Dynamic" dir=in action=allow protocol=TCP localport=49152-65535
 ```
 
 ### Credentials
